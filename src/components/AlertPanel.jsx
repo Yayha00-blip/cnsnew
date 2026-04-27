@@ -1,58 +1,125 @@
-import './AlertPanel.css'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import './MapPanel.css'
 
-const ALERTS = [
-  { id:'flood',  level:'critical', icon:'🌊', type:'INONDATION',   loc:'Rabat-Salé-Kénitra',   val:'ROUGE',   unit:'',      time:'Il y a 12 min · Critique' },
-  { id:'wind',   level:'warning',  icon:'🌬️', type:'VENT FORT',    loc:'Grand Casablanca',      val:'65',      unit:'km/h',  time:'Prévision 22h00' },
-  { id:'heat',   level:'warning',  icon:'🌡️', type:'CANICULE',     loc:'Marrakech-Safi',        val:'41',      unit:'°C',    time:'Demain 14h00' },
-  { id:'seism',  level:'watch',    icon:'🔴', type:'SÉISME',       loc:'Al Hoceima',             val:'M 2.4',   unit:'',      time:'14:23 UTC · Prof. 8km' },
-  { id:'fog',    level:'info',     icon:'☁️', type:'BROUILLARD',   loc:'Fès-Meknès',             val:'200',     unit:'m vis.', time:'Ce matin' },
-  { id:'swell',  level:'info',     icon:'🌊', type:'HOULE',        loc:'Côte Atlantique',        val:'3.2',     unit:'m',     time:'Agadir · Essaouira' },
-]
+const L = window.L
+const LAYERS = ['TOUS', 'TEMPÉRATURE', 'VENT', 'PLUIE', 'HUMIDITÉ']
 
-const STATS = [
-  { val: 4,  label: 'CRITIQUES', color: '--red2',   bg: 'rgba(239,68,68,.1)',   border: 'rgba(239,68,68,.2)' },
-  { val: 11, label: 'EN VEILLE', color: '--orange',  bg: 'rgba(249,115,22,.1)', border: 'rgba(249,115,22,.2)' },
-  { val: 10, label: 'RÉSOLUES',  color: '--green',   bg: 'rgba(34,197,94,.1)',  border: 'rgba(34,197,94,.2)' },
-  { val: 16, label: 'RÉGIONS',   color: '--cyan',    bg: 'rgba(6,182,212,.1)',  border: 'rgba(6,182,212,.2)' },
-]
+function severityColor(temp, wind, rain) {
+  if (rain >= 15) return '#3b82f6'
+  if (temp >= 38) return '#f97316'
+  if (wind >= 50) return '#eab308'
+  return '#22c55e'
+}
 
-export default function AlertPanel({ onSelect, selected }) {
+export default function MapPanel({ nationalWeather = [], selectedAlert, activeLayer, setActiveLayer }) {
+  const mapRef = useRef(null)
+  const mapInst = useRef(null)
+  const markersRef = useRef([])
+  const [popup, setPopup] = useState(null)
+  const [coords, setCoords] = useState('31.7917°N  7.0926°O')
+
+  const cities = useMemo(() => nationalWeather || [], [nationalWeather])
+
+  useEffect(() => {
+    if (mapInst.current || !L) return
+    const map = L.map(mapRef.current, {
+      center: [31.79, -7.09],
+      zoom: 5.3,
+      zoomControl: false,
+      attributionControl: false,
+    })
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
+      maxZoom: 18,
+    }).addTo(map)
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map)
+    L.control.attribution({ position: 'bottomleft', prefix: '© CartoDB · OpenStreetMap' }).addTo(map)
+
+    L.rectangle([[21, -17], [36, 0]], {
+      color: '#1e3a5f',
+      weight: 1,
+      fill: false,
+      dashArray: '4 4',
+      opacity: 0.45,
+    }).addTo(map)
+
+    L.polyline([[35.8,-5.7],[35.0,-4.5],[34.2,-2.9],[33.4,-1.4]], {
+      color:'#3b82f655', weight:2, dashArray:'8 4',
+    }).bindTooltip('Façade atlantique suivie', { className:'map-tooltip' }).addTo(map)
+
+    map.on('mousemove', e => {
+      const { lat, lng } = e.latlng
+      setCoords(`${lat.toFixed(4)}°N  ${Math.abs(lng).toFixed(4)}°${lng < 0 ? 'O' : 'E'}`)
+    })
+
+    mapInst.current = map
+    return () => {
+      map.remove()
+      mapInst.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!mapInst.current || !L) return
+    markersRef.current.forEach(m => mapInst.current.removeLayer(m))
+    markersRef.current = []
+
+    cities.forEach(city => {
+      const cur = city.current || {}
+      const color = severityColor(Number(cur.temperature_2m ?? 0), Number(cur.wind_speed_10m ?? 0), Number(cur.precipitation ?? 0))
+      const html = `
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center">
+          <div style="width:24px;height:24px;border-radius:50%;background:${color}22;border:2px solid ${color};display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px ${color}77;">
+            <div style="width:8px;height:8px;border-radius:50%;background:${color}"></div>
+          </div>
+          <div style="background:rgba(10,14,26,.95);border:1px solid ${color}66;color:${color};font-family:Rajdhani,sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;padding:1px 6px;border-radius:3px;margin-top:3px;white-space:nowrap;">${city.city}</div>
+        </div>`
+      const marker = L.marker([city.lat, city.lng], { icon: L.divIcon({ className:'', html, iconSize:[80,50], iconAnchor:[40,12] }) }).addTo(mapInst.current)
+      marker.on('click', () => setPopup(city))
+      marker.bindTooltip(`${city.city} · ${Number(cur.temperature_2m ?? 0).toFixed(1)}°C · vent ${Math.round(cur.wind_speed_10m ?? 0)} km/h`, { className:'map-tooltip' })
+      markersRef.current.push(marker)
+    })
+  }, [cities])
+
   return (
-    <aside className="alert-panel">
-      <div className="section-hdr">
-        <span className="label">⚡ Alertes Actives</span>
+    <section className="map-panel">
+      <div className="layer-btns">
+        {LAYERS.map(l => (
+          <button key={l} className={`layer-btn ${activeLayer === l ? 'active' : ''}`} onClick={() => setActiveLayer(l)}>{l}</button>
+        ))}
       </div>
 
-      <div className="alert-list">
-        {ALERTS.map(a => (
-          <div
-            key={a.id}
-            className={`alert-item ${a.level} ${a.id === 'flood' ? 'flash' : ''} ${selected === a.id ? 'selected' : ''}`}
-            onClick={() => onSelect(a.id === selected ? null : a.id)}
-          >
-            <div className="alert-row">
-              <span className={`alert-type ${a.level}`}>{a.icon} {a.type}</span>
-            </div>
-            <div className="alert-loc">{a.loc}</div>
-            <div className="alert-val" data-level={a.level}>
-              {a.val}<span className="alert-unit">{a.unit}</span>
-            </div>
-            <div className="alert-time">{a.time}</div>
+      <div ref={mapRef} className="map-container" />
+
+      <div className="map-stats">
+        {cities.slice(0, 5).map(city => (
+          <div key={city.city} className="mini-card">
+            <div className="mini-city">{city.city}</div>
+            <div className="mini-val">{Number(city.current?.temperature_2m ?? 0).toFixed(1)}°C</div>
+            <div className="mini-sub">Vent {Math.round(city.current?.wind_speed_10m ?? 0)} km/h · Pluie {Number(city.current?.precipitation ?? 0).toFixed(1)} mm</div>
           </div>
         ))}
       </div>
 
-      <div className="section-hdr" style={{ marginTop: 'auto' }}>
-        <span className="label">📊 Bilan journalier</span>
-      </div>
-      <div className="stats-grid">
-        {STATS.map(s => (
-          <div key={s.label} className="stat-cell" style={{ background: s.bg, border: `1px solid ${s.border}` }}>
-            <div className="stat-val" style={{ color: `var(${s.color})` }}>{s.val}</div>
-            <div className="stat-lbl">{s.label}</div>
+      {popup && (
+        <div className="map-popup fade-in">
+          <button className="popup-close" onClick={() => setPopup(null)}>✕</button>
+          <div className="popup-title">{popup.city}</div>
+          <div className="popup-body">
+            <div>{popup.region}</div>
+            <div>Température: {Number(popup.current?.temperature_2m ?? 0).toFixed(1)}°C</div>
+            <div>Vent: {Math.round(popup.current?.wind_speed_10m ?? 0)} km/h</div>
+            <div>Pluie: {Number(popup.current?.precipitation ?? 0).toFixed(1)} mm</div>
+            <div>Humidité: {Math.round(popup.current?.relative_humidity_2m ?? 0)}%</div>
           </div>
-        ))}
-      </div>
-    </aside>
+        </div>
+      )}
+
+      
+
+      <div className="coords">{coords}</div>
+    </section>
   )
 }

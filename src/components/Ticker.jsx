@@ -2,19 +2,21 @@ import './Ticker.css'
 
 const SEP = () => <span className="t-sep">///</span>
 
-export default function Ticker({ weather, seismic }) {
+export default function Ticker({ weather, seismic, nationalWeather = [], summary }) {
   const temp = weather?.current?.temperature_2m ?? '—'
   const wind = weather?.current?.wind_speed_10m ?? '—'
-  const mag = seismic?.features?.[0]?.properties?.mag?.toFixed(1) ?? '—'
-  const loc = seismic?.features?.[0]?.properties?.place ?? 'Maroc'
+  const hottest = summary?.hottest?.city ?? '—'
+  const windiest = summary?.windiest?.city ?? '—'
+  const rainy = summary?.rainy?.city ?? '—'
 
   const items = [
-    { color: '#ff6b6b', text: `ALERTE INONDATION · Oued Bouregreg — Niveau ROUGE activé · Rabat-Salé-Kénitra` },
-    { color: '#eab308', text: `SÉISME M${mag} · ${loc} · Profondeur 8 km · 14:23 UTC` },
-    { color: '#f97316', text: `CANICULE · Marrakech-Safi — ${temp}°C · Vigilance orange activée` },
-    { color: '#06b6d4', text: `VENT FORT · Grand Casablanca — ${wind} km/h · Prévision ce soir 22h` },
-    { color: '#22c55e', text: `TOUT CALME · Régions du Sud — Laâyoune, Dakhla — Niveau VERT` },
-    { color: '#3b82f6', text: `HOULE ATLANTIQUE · 3.2 m — Agadir · Essaouira · Tanger` },
+    { color:'#22c55e', text:`MAROC LIVE · ${nationalWeather.length} VILLES SUIVIES` },
+    { color:'#f97316', text:`TEMP RABAT · ${temp}°C` },
+    { color:'#06b6d4', text:`VENT RABAT · ${wind} km/h` },
+    { color:'#eab308', text:`PLUS CHAUD · ${hottest}` },
+    { color:'#3b82f6', text:`PLUS VENTÉ · ${windiest}` },
+    { color:'#3b82f6', text:`PLUIE MAX · ${rainy}` },
+    { color:'#94a3b8', text:`SEISME · ${seismic?.features?.length ?? 0} événements` },
   ]
 
   const all = [...items, ...items]
@@ -23,7 +25,7 @@ export default function Ticker({ weather, seismic }) {
     <div className="ticker-wrap">
       <div className="ticker-label">
         <span className="pulse-dot" style={{ background: '#ff6b6b' }} />
-        INFO
+        LIVE
       </div>
       <div className="ticker-outer">
         <div className="ticker-inner">

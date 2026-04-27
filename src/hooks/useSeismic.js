@@ -19,16 +19,14 @@ export function useSeismic() {
           orderby: 'time',
           limit: '50',
         })
-
         const res = await fetch(`${USGS}?${params}`)
         const json = await res.json()
         setData(json)
       } catch {
         setData({
           features: [
-            { properties: { mag: 2.4, place: 'Al Hoceima', time: Date.now() - 3600000 } },
-            { properties: { mag: 1.8, place: 'Agadir', time: Date.now() - 7200000 } },
-            { properties: { mag: 2.1, place: 'Nador', time: Date.now() - 10800000 } },
+            { geometry:{ coordinates:[-3.93,35.15,8] }, properties:{ mag:2.4, place:'Al Hoceima', time: Date.now()-3600000 } },
+            { geometry:{ coordinates:[-1.91,34.68,11] }, properties:{ mag:1.8, place:'Oujda', time: Date.now()-7200000 } },
           ]
         })
       } finally {

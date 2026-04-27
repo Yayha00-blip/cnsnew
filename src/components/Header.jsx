@@ -10,17 +10,13 @@ export default function Header() {
       const now = new Date()
       const timeZone = 'Africa/Casablanca'
       setTime(now.toLocaleTimeString('fr-MA', { timeZone, hour12: false }))
-      setDate(
-        now
-          .toLocaleDateString('fr-MA', {
-            timeZone,
-            weekday: 'long',
-            day: '2-digit',
-            month: 'long',
-            year: 'numeric',
-          })
-          .toUpperCase()
-      )
+      setDate(now.toLocaleDateString('fr-MA', {
+        timeZone,
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      }).toUpperCase())
     }
 
     tick()
@@ -33,8 +29,8 @@ export default function Header() {
       <div className="hdr-bar" />
       <div className="hdr-left">
         <div className="logo">
-  <img src="/assets/logo.png" alt="Logo CNS Maroc" className="logo-img" />
-</div>
+          <img src="/assets/logo.png" alt="Logo CNS Maroc" className="logo-img" />
+        </div>
         <div className="brand">
           <h1>CENTRE NATIONAL DE SITUATION</h1>
           <p>PROTECTION CIVILE DU ROYAUME DU MAROC — DGPC / DRPC</p>
@@ -44,7 +40,7 @@ export default function Header() {
       <div className="hdr-center">
         <div className="live-badge">
           <span className="pulse-dot" style={{ background: '#ff6b6b' }} />
-          EN DIRECT
+          FLUX ACTIF
         </div>
         <div className="sensor-badge">
           <span className="pulse-dot" style={{ background: '#22c55e', animationDelay: '.4s' }} />
